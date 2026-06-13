@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>スペタ民 - クリエイターSNS</title>
+    <style>
+        :root {
+            --scratch-orange: #ffab19; --scratch-blue: #4c97ff; --dark-bg: #0f1015; --card-bg: #ffffff;
+            --chrome-gray: #f1f3f4; --text-color: #333333; --body-bg: #e9f0f8; --panel-bg: #ffffff; --sidebar-bg: #f1f3f4;
+        }
+        body.dark-theme {
+            --body-bg: #121214; --card-bg: #1e1e24; --panel-bg: #1e1e24; --text-color: #e0e0e0; --sidebar-bg: #2a2a35;
+        }
+        body { font-family: Arial, sans-serif; background: var(--body-bg); margin: 0; padding: 0; color: var(--text-color); transition: 0.3s; }
+        
+        #intro-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--dark-bg); z-index: 9999; display: flex; justify-content: center; align-items: center; transition: opacity 0.8s; }
+        .intro-logo { font-size: 42px; font-weight: 900; color: #ffffff; animation: steamZoomIn 2s forwards; text-shadow: 0 0 20px rgba(76, 151, 255, 0.6); }
+        @keyframes steamZoomIn { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+        .fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+        
+        header { background: var(--scratch-blue); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .nav-links { display: flex; align-items: center; gap: 15px; }
+        .nav-links span, .nav-links a { color: white; text-decoration: none; font-weight: bold; cursor: pointer; }
+        
+        .container { max-width: 800px; margin: 20px auto; padding: 0 15px; }
+        .main-box, .auth-box { background: var(--card-bg); padding: 20px; border-radius: 12px; border: 2px solid #e0e8f0; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        
+        input[type="text"], input[type="password"], textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; background: var(--card-bg); color: var(--text-color); margin-bottom: 10px; }
+        button { background: var(--scratch-orange); color: white; border: none; padding: 10px 20px; font-weight: bold; border-radius: 20px; cursor: pointer; }
+        
+        .post-card { background: var(--card-bg); padding: 15px; margin-bottom: 15px; border-radius: 8px; border-left: 5px solid var(--scratch-blue); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .display-name { font-weight: bold; font-size: 15px; }
+        .verified-badge { color: #1d9bf0; font-weight: bold; margin-left: 3px; }
+        .post-content { font-size: 15px; margin: 5px 0; }
+        .post-time { font-size: 11px; color: #888; text-align: right; }
+        
+        .chrome-settings-panel { display: flex; background: var(--panel-bg); border-radius: 12px; border: 1px solid #dadce0; margin-top: 15px; min-height: 200px; }
+        .chrome-sidebar { width: 180px; background: var(--sidebar-bg); padding: 15px 0; }
+        .sidebar-item { padding: 10px 20px; font-size: 13px; color: var(--text-color); }
+        .sidebar-item.active { background: #e8f0fe; color: #1a73e8; }
+        body.dark-theme .sidebar-item.active { background: #1a3b5c; color: #4c97ff; }
+        .chrome-content { flex: 1; padding: 25px; }
+        .settings-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f1f3f4; }
+        body.dark-theme .settings-row { border-bottom: 1px solid #333; }
+        .settings-title { font-size: 14px; font-weight: bold; }
+        .chrome-toggle { width: 34px; height: 14px; background: #ccc; border-radius: 7px; position: relative; cursor: pointer; }
+        .chrome-toggle::after { content: ''; width: 20px; height: 20px; background: white; border-radius: 50%; position: absolute; top: -3px; left: -3px; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+        .chrome-toggle.active { background: #1a73e8; }
+        .chrome-toggle.active::after { left: 17px; }
+    </style>
+</head>
+<body>
+    <!-- イントロ起動画面 -->
+    <div id="intro-overlay"><div class="intro-logo">SUPETAMIN<span>.</span></div></div>
+    
+    <div id="main-content">
+        <header>
+            <h1>スペタ民 🐧</h1>
+            <div class="nav-links" id="nav-auth">
+                <!-- JavaScriptで自動書き換え -->
+            </div>
+        </header>
+        
+        <div class="container">
+            <!-- 認証フォーム（ログイン・登録） -->
+            <div id="auth-section" class="auth-box" style="display: none;">
+                <h3 id="auth-title">ログイン</h3>
+                <!-- ★ 本人確認用のメールアドレス入力欄 -->
+                <input type="text" id="auth-contact" placeholder="メールアドレス または 電話番号" style="display: none;">
+                <input type="text" id="auth-username" placeholder="ユーザー名 または メールアドレス">
+                <input type="password" id="auth-password" placeholder="パスワード">
+                <button id="auth-submit-btn" onclick="handleAuthSubmit()">実行</button>
+                <button style="background:none; color:#4c97ff; border:none; cursor:pointer;" id="auth-toggle-btn" onclick="toggleAuthMode()">新しくアカウントを作る</button>
+            </div>
+
+            <!-- つぶやき投稿箱 -->
+            <div class="main-box" id="post-box" style="display: none;">
+                <h3>いまどうしてる？</h3>
+                <textarea id="post-content" placeholder="作品URLやつぶやきを入力..." rows="3"></textarea>
+                <div style="text-align: right;"><button onclick="submitPost()">送信する</button></div>
+            </div>
+            
+            <h3>みんなのタイムライン</h3>
+            <div id="timeline"><!-- 自動挿入 --></div>
+            
+            <!-- 設定パネル -->
+            <h3 style="margin-top: 40px;">⚙️ スペタ民 コントロールセンター</h3>
+            <div class="chrome-settings-panel">
+                <div class="chrome-sidebar">
+                    <div class="sidebar-item active">👤 設定 (20項目)</div>
+                </div>
+                <div class="chrome-content">
+                    <h2>ユーザーとスペタ民の設定</h2>
+                    <div class="settings-row">
+                        <div class="settings-title">ダークモード（試験運用中）</div>
+                        <div class="chrome-toggle" id="dark-toggle" onclick="toggleDarkMode()"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        let isLoginMode = true;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => { document.getElementById('intro-overlay').classList.add('fade-out'); }, 2200);
+            loadTimeline();
+        });
+
+        function loadTimeline() {
+            fetch('/api/posts').then(res => res.json()).then(data => {
+                const nav = document.getElementById('nav-auth');
+                const postBox = document.getElementById('post-box');
+                const authSection = document.getElementById('auth-section');
+                
+                if (data.current_user) {
+                    nav.innerHTML = `<span>👤 ${data.current_user}</span> <span onclick="logout()" style="margin-left:10px; color:#ffe3b3; font-size:12px; cursor:pointer;">[ログアウト]</span>`;
+                    postBox.style.display = 'block';
+                    authSection.style.display = 'none';
+                } else {
+                    nav.innerHTML = `<span onclick="showAuthForm()" style="cursor:pointer;">🔑 ログイン / 登録</span>`;
+                    postBox.style.display = 'none';
+                }
+
+                const timeline = document.getElementById('timeline');
+                timeline.innerHTML = data.posts.length ? '' : '<p>まだ投稿がありません。</p>';
+                data.posts.forEach(p => {
+                    timeline.innerHTML += `
+                        <div class="post-card">
+                            <div class="post-header">
+                                <span class="display-name">@${p.username}</span>
+                                ${p.is_verified ? '<span class="verified-badge">☑</span>' : ''}
+                            </div>
+                            <p class="post-content">${p.content}</p>
+                            <div class="post-time">${p.created_at}</div>
+                        </div>`;
+                });
+            });
+        }
+
+        function showAuthForm() {
+            const authSection = document.getElementById('auth-section');
+            authSection.style.display = authSection.style.display === 'none' ? 'block' : 'none';
+        }
+
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            const title = document.getElementById('auth-title');
+            const toggleBtn = document.getElementById('auth-toggle-btn');
+            const contactInput = document.getElementById('auth-contact');
+            const usernameInput = document.getElementById('auth-username');
+            
+            if (isLoginMode) {
+                title.innerText = 'ログイン';
+                toggleBtn.innerText = '新しくアカウントを作る';
+                contactInput.style.display = 'none';
+                usernameInput.placeholder = 'ユーザー名 または メールアドレス';
+            } else {
+                title.innerText = 'アカウント作成';
+                toggleBtn.innerText = 'すでにアカウントをお持ちの方はこちら';
+                contactInput.style.display = 'block';
+                usernameInput.placeholder = '使いたいユーザー名';
+            }
+        }
+
+        function handleAuthSubmit() {
+            const u = document.getElementById('auth-username').value;
+            const p = document.getElementById('auth-password').value;
+            const c = document.getElementById('auth-contact').value;
+            const url = isLoginMode ? '/api/login' : '/api/register';
+            
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username: u, password: p, contact: c })
+            }).then(res => res.json()).then(data => {
+                if (data.error) alert(data.error);
+                else {
+                    document.getElementById('auth-username').value = '';
+                    document.getElementById('auth-password').value = '';
+                    document.getElementById('auth-contact').value = '';
+                    loadTimeline();
+                }
+            });
+        }
+
+        function submitPost() {
+            const c = document.getElementById('post-content').value;
+            fetch('/api/posts', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ content: c })
+            }).then(() => {
+                document.getElementById('post-content').value = '';
+                loadTimeline();
+            });
+        }
+
+        function logout() {
+            fetch('/api/logout').then(() => loadTimeline());
+        }
+
+        function toggleDarkMode() {
+            document.getElementById('dark-toggle').classList.toggle('active');
+            document.body.classList.toggle('dark-theme');
+        }
+    </script>
+</body>
+</html>
